@@ -1,0 +1,207 @@
+# Business Analysis
+
+## B1. Problem Formulation
+
+### (a) Machine Learning Formulation
+
+This problem can be formulated as a supervised machine learning regression problem. The target variable is the number of items sold during a month at each store. The objective is to predict future sales volume based on historical store and promotion data.
+
+Candidate input features include:
+
+- Store ID
+- Store location type (urban, semi-urban, rural)
+- Store size
+- Monthly footfall
+- Competition density
+- Customer demographics
+- Promotion type
+- Month / season
+- Historical sales trends
+
+This is a regression problem because the output variable (items sold) is a continuous numerical value rather than a category or label.
+
+### (b) Why Items Sold is Better than Total Revenue
+
+Using items sold is more reliable than total sales revenue because revenue can be affected by product prices, discount percentages, inflation, and pricing changes. A promotion may increase the number of products sold while lowering revenue temporarily due to discounts.
+
+Items sold directly measures promotion effectiveness in driving customer purchases and demand response.
+
+This illustrates an important machine learning principle: the target variable should closely match the real business objective. Selecting the wrong target can lead to misleading model results and poor decision-making.
+
+### (c) Better Modelling Strategy than One Global Model
+
+Instead of one global model for all 50 stores, a segmented modelling strategy should be used. Separate models can be developed for urban, semi-urban, and rural stores, or stores can be grouped by similar characteristics.
+
+This approach is better because customer behaviour, competition, income levels, and promotion response differ across locations. A segmented model can capture local patterns more accurately than a single global model.
+
+
+
+## B2. Data and EDA Strategy
+
+### (a) Joining the Tables and Final Dataset Design
+
+The four raw tables would be joined using common keys such as store_id, promotion_id, and date.
+
+- Transactions table: contains sales transactions, quantity sold, date, and store_id.
+- Store attributes table: contains store size, location type, footfall, and competition density.
+- Promotion details table: contains promotion type, start date, end date, and promotion identifiers.
+- Calendar table: contains date-level attributes such as weekend flags, festival indicators, month, and seasonality markers.
+
+The final modelling dataset should have a monthly store-level grain:
+
+One row = one store for one month under a specific promotion condition.
+
+This structure is suitable because management wants to decide which promotion to run each month at each store.
+
+Aggregations before modelling would include:
+
+- Total items sold per store-month
+- Total transactions
+- Average basket size
+- Average daily footfall
+- Number of promotion days in the month
+- Count of weekend days
+- Count of festival days
+- Average competition density (if dynamic)
+
+This creates a clean analytical dataset aligned with the business decision frequency.
+
+### (b) Exploratory Data Analysis Strategy
+
+Before modelling, the following EDA would be performed:
+
+1. Promotion Type vs Items Sold (Bar Chart / Boxplot)
+
+Compare average items sold across promotion types. This helps identify which promotions generally perform better and whether certain promotions create high variability.
+
+2. Sales Trends Over Time (Line Chart)
+
+Plot monthly items sold over time to detect seasonality, growth trends, and unusual spikes. Findings may lead to adding month, quarter, or holiday features.
+
+3. Location Type vs Promotion Performance (Grouped Bar Chart)
+
+Compare how promotions perform in urban, semi-urban, and rural stores. If responses differ strongly, segmented models or interaction features may be useful.
+
+4. Correlation Heatmap
+
+Analyse relationships among numerical features such as footfall, competition density, store size, and items sold. Strong correlations can guide feature selection and detect multicollinearity.
+
+5. Distribution of Target Variable (Histogram)
+
+Check whether items sold is skewed or contains outliers. If heavily skewed, log transformation or robust models may be considered.
+
+6. Missing Value Analysis
+
+Measure missingness across features. High missingness may require imputation, removal, or data quality investigation.
+
+### (c) Impact of Promotion Imbalance (80% No Promotion)
+
+If 80% of transactions occurred without promotion, the model may learn patterns dominated by non-promotion periods and underestimate the true effect of promotions. It may perform poorly when predicting outcomes for promotional campaigns.
+
+To address this:
+
+- Use balanced sampling or weighting methods
+- Create separate promotion indicator features
+- Evaluate model performance specifically on promotion periods
+- Ensure train-test split preserves enough promotional observations
+- Consider uplift modelling or treatment-effect approaches if appropriate
+
+
+## B3. Model Evaluation and Deployment
+
+### (a) Train-Test Split and Evaluation Metrics
+
+Since the data is monthly store-level data over three years, a time-based split should be used instead of a random split.
+
+A suitable setup would be:
+
+- Training set: First 2 years + first part of year 3
+- Test set: Most recent final months (for example last 6 months)
+
+This preserves chronological order so the model learns from historical data and is tested on future unseen periods.
+
+A random split is inappropriate because it mixes past and future observations, causing data leakage. The model may indirectly learn future seasonal patterns or promotion effects, leading to overly optimistic results.
+
+Evaluation metrics:
+
+1. MAE (Mean Absolute Error)
+
+Measures average prediction error in units of items sold. Easy for business users to interpret. Example: MAE = 20 means predictions are off by 20 items on average.
+
+2. RMSE (Root Mean Squared Error)
+
+Penalises larger mistakes more heavily than MAE. Useful when large forecasting errors are costly, such as understocking during promotions.
+
+3. MAPE (Mean Absolute Percentage Error)
+
+Measures percentage error. Helpful when comparing stores with different sales volumes.
+
+4. R² Score
+
+Measures how much variation in items sold is explained by the model. Higher values indicate stronger predictive performance.
+
+### (b) Explaining Different Recommendations Using Feature Importance
+
+Different recommendations for Store 12 in December and March may occur because the store context changes by month.
+
+For example:
+
+- December may include festive season demand, higher footfall, gift shopping, and stronger response to Loyalty Points Bonus.
+- March may have lower seasonal demand where Flat Discount drives better short-term purchases.
+
+To investigate this, feature importance methods such as Random Forest importance or SHAP values can be used to identify the most influential variables for each prediction.
+
+Important features may include:
+
+- Month / season
+- Festival indicator
+- Historical December demand
+- Footfall forecast
+- Promotion type interactions
+- Competition density
+
+To communicate with the marketing team, results should be translated into business language:
+
+"The model recommends Loyalty Points Bonus in December because festive demand and repeat-customer activity are high. In March, price sensitivity is stronger, so Flat Discount is expected to generate more sales."
+
+### (c) Deployment and Monitoring Process
+
+1. Save the Trained Model
+
+After training, save the preprocessing pipeline and model together using tools such as joblib or pickle.
+
+2. Monthly Data Preparation
+
+At the start of each month, collect updated store data:
+
+- Store size
+- Footfall forecasts
+- Competition conditions
+- Calendar flags
+- Promotion options
+- Recent sales history
+
+Apply the same preprocessing steps used during training.
+
+3. Generate Recommendations
+
+Run the saved model for all 50 stores and predict expected items sold under each promotion option. Select the highest-performing promotion for each store.
+
+4. Deliver Output
+
+Provide recommendations through dashboards, spreadsheets, or automated reports to the marketing team.
+
+5. Performance Monitoring
+
+Track actual items sold versus predicted values each month using MAE, RMSE, or MAPE.
+
+Monitor for:
+
+- Rising prediction errors
+- Changing promotion response patterns
+- New competitors or market changes
+- Data drift in customer behaviour
+
+6. Retraining Trigger
+
+Retrain the model when performance consistently declines, when new data accumulates, or when major business conditions change.
